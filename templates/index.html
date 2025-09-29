@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Farmer Assistant — Dashboard</title>
+
+  <!-- Bootstrap + Font Awesome + Chart.js -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    :root{
+      --green-700:#2e7d32;
+      --green-500:#66bb6a;
+      --soil:#e9f7ef;
+      --card-bg:#ffffff;
+      --muted:#6b7280;
+    }
+    html,body{height:100%; margin:0; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; background: linear-gradient(180deg, #eefaf0 0%, #f7fff6 100%); color:#1f2937;}
+    .app { display:grid; grid-template-columns: 280px 1fr; height:100vh; gap:24px; padding:24px; box-sizing:border-box;}
+    .sidebar { background: linear-gradient(180deg, #ffffff, #f7fff7); border-radius: 16px; padding:18px; box-shadow: 0 8px 30px rgba(32, 41, 43, 0.06); display:flex; flex-direction:column; gap:18px; overflow:auto;}
+    .brand { display:flex; gap:12px; align-items:center; padding-bottom:6px; border-bottom:1px dashed rgba(0,0,0,0.05);}
+    .brand .logo { width:48px;height:48px;border-radius:12px;background:linear-gradient(135deg,var(--green-700),var(--green-500));display:flex;align-items:center;justify-content:center;color:white;font-weight:700;}
+    .nav-list { display:flex; flex-direction:column; gap:8px; margin-top:6px; }
+    .nav-item { display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:10px; cursor:pointer; }
+    .nav-item.active { background: rgba(46,125,50,0.09); color: var(--green-700); font-weight:600; }
+    .nav-item:hover { background: rgba(46,125,50,0.06); }
+
+    .main { display:flex; flex-direction:column; gap:18px; overflow:auto; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; gap:12px; background: transparent; }
+    .searchBox { display:flex; gap:8px; align-items:center; background:var(--card-bg); padding:10px; border-radius:12px; box-shadow: 0 4px 14px rgba(28, 36, 31, 0.04); }
+    .hero { display:grid; grid-template-columns: 1fr 360px; gap:18px; align-items:stretch; }
+
+    .card { background:var(--card-bg); border-radius:14px; padding:14px; box-shadow: 0 6px 20px rgba(23, 37, 24, 0.04); }
+    .chatPanel { height:520px; display:flex; flex-direction:column; gap:10px; }
+    #chatBox { overflow:auto; padding:12px; background: linear-gradient(180deg,#fbfff9,#f2fff2); border-radius:10px; flex:1; }
+    .msg { padding:10px 12px; border-radius:12px; margin-bottom:10px; max-width:78%; }
+    .msg.assistant { background: #e8f5e9; border-left:4px solid var(--green-700); color:#0f3b12; }
+    .msg.user { background: #fff; align-self:flex-end; box-shadow:0 4px 10px rgba(0,0,0,0.04); }
+
+    .chatInputWrap { display:flex; gap:8px; align-items:center; margin-top:6px; }
+    .chatInputWrap input { border-radius:999px; padding:10px 14px; border:1px solid #e6e6e6; flex:1; }
+
+    .widgets { display:flex; flex-direction:column; gap:12px; }
+    .smallCard { display:flex; flex-direction:column; gap:8px; }
+
+    .timeline { display:flex; flex-direction:column; gap:10px; }
+    .stage { display:flex; gap:12px; align-items:center; padding:10px; border-radius:10px; background:linear-gradient(90deg,#ffffff,#fbfff9); border:1px solid rgba(0,0,0,0.03); transform: translateY(8px); opacity:0; transition:all 0.4s cubic-bezier(.2,.9,.2,1); }
+    .stage.active { transform:none; opacity:1; }
+    .stage .dot { width:42px;height:42px;border-radius:10px;background:linear-gradient(135deg,#fffef6,#efffee);display:flex;align-items:center;justify-content:center;font-size:20px;border:1px solid rgba(0,0,0,0.03); }
+
+    .preview-img { max-width:100%; border-radius:10px; box-shadow:0 6px 18px rgba(20,30,20,0.06); }
+    .footer { text-align:center; color:var(--muted); font-size:13px; padding:8px 0; }
+
+    @media (max-width: 992px){ .app { grid-template-columns: 1fr; padding:12px; } .hero { grid-template-columns: 1fr; } .sidebar { order:2; flex-direction:row; gap:8px; overflow-x:auto; padding:10px; } .main { order:1; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="logo">FA</div>
+      <div>
+        <div style="font-weight:700; font-size:16px;">DIGITAL KRISHI OFFICER</div>
+        <div style="font-size:12px; color:var(--muted)">Smart tools for better yield</div>
+      </div>
+    </div>
+    <div class="nav-list" id="navList">
+      <div class="nav-item active" data-target="chat"><i class="fa-solid fa-comments" style="width:20px"></i> Chat Assistant</div>
+      <div class="nav-item" data-target="disease"><i class="fa-solid fa-seedling" style="width:20px"></i> Disease Detection</div>
+      <div class="nav-item" data-target="timeline"><i class="fa-solid fa-plant-wilt" style="width:20px"></i> Crop Timeline</div>
+      <div class="nav-item" data-target="market"><i class="fa-solid fa-store" style="width:20px"></i> Marketplace</div>
+      <div class="nav-item" data-target="settings"><i class="fa-solid fa-gear" style="width:20px"></i> Settings</div>
+    </div>
+    <div style="margin-top:auto;"><div style="font-size:12px; color:var(--muted); padding:8px 6px;">Logged in as <strong>Moneshwaran</strong></div></div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <div class="searchBox" style="flex:1;">
+        <i class="fa-solid fa-magnifying-glass" style="color:var(--muted)"></i>
+        <input id="globalSearch" class="form-control border-0" placeholder="Search crops, tips, or chat..." />
+      </div>
+      <div style="display:flex; gap:12px; align-items:center;">
+        <button class="btn" id="fullscreenBtn" title="Toggle fullscreen"><i class="fa-solid fa-expand"></i></button>
+        <button class="btn btn-outline-secondary"><i class="fa-solid fa-bell"></i></button>
+        <img src="C:\Users\Prave\Downloads\sunflower-869352_1280.jpg" style="border-radius:8px" alt="karshakan">
+      </div>
+    </div>
+
+    <div class="hero">
+      <div>
+        <!-- Chat panel -->
+        <section id="panel-chat" class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div>
+              <h4 style="margin:0">💬 Chat Assistant</h4>
+              <div style="font-size:13px; color:var(--muted)">Ask about crop care, fertilisers, weather, and yield tips</div>
+            </div>
+            <div>
+              <button class="btn btn-sm btn-success" onclick="sendMessage(true)"><i class="fa-solid fa-chart-line"></i> Yield Chart</button>
+            </div>
+          </div>
+
+          <div class="chatPanel" style="margin-top:12px;">
+            <div id="chatBox" aria-live="polite">
+              <div class="msg assistant">ഹായ്! 👋 ഞാൻ നിങ്ങളുടെ കൃഷി സഹായിയാണ്. വിളകളെക്കുറിച്ചോ രോഗ പരിശോധനക്ക് ഒരു ഇലയുടെ ചിത്രം അപ്‌ലോഡ് ചെയ്യുന്നതിനെക്കുറിച്ചോ എനിക്കു ചോദിക്കാം.</div>
+            </div>
+            <div class="chatInputWrap">
+              <input id="userInput" type="text" placeholder="Type your question here..." />
+              <button class="btn btn-success" onclick="sendMessage(false)"><i class="fa-solid fa-paper-plane"></i></button>
+              <button class="btn btn-warning" id="recordBtn"><i class="fa-solid fa-microphone"></i></button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Disease panel -->
+        <section id="panel-disease" class="card" style="display:none; margin-top:16px;">
+          <h4 style="margin:0">🌱 Disease Detection</h4>
+          <div style="font-size:13px; color:var(--muted); margin-bottom:8px;">Upload a leaf photo — the model will tell you if it's diseased.</div>
+
+          <form id="uploadForm" enctype="multipart/form-data">
+            <div class="mb-3">
+              <input type="file" name="file" id="fileInput" accept="image/*" class="form-control" required>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button type="submit" class="btn btn-success"><i class="fa-solid fa-upload"></i> Upload & Predict</button>
+              <div id="uploadHint" style="color:var(--muted); font-size:13px;">Max recommended size: 5MB</div>
+            </div>
+          </form>
+
+          <div id="diseaseResult" style="margin-top:12px;"></div>
+        </section>
+
+        <!-- Timeline panel -->
+        <section id="panel-timeline" class="card" style="display:none; margin-top:16px;">
+          <h4 style="margin:0">🌾 Crop Growth Timeline</h4>
+          <div style="font-size:13px; color:var(--muted); margin-bottom:8px;">Select crop and view stage-by-stage timeline</div>
+
+          <form id="timelineForm" method="POST" action="/timeline" style="display:flex; gap:8px; align-items:center;">
+            <select name="crop" class="form-select w-auto" required>
+              <!-- Example crops -->
+              <option value="wheat">Wheat</option>
+              <option value="rice">Rice</option>
+              <option value="corn">Corn</option>
+            </select>
+            <button type="submit" class="btn btn-primary">Show Growth</button>
+          </form>
+
+          <!-- Example timeline -->
+          <div class="timeline" style="margin-top:12px;">
+            <div class="stage" id="stage1">
+              <div class="dot">🌱</div>
+              <div>
+                <div style="font-weight:600">Germination</div>
+                <div style="font-size:13px; color:var(--muted)">⏳ 7 days from planting</div>
+                <div style="font-size:13px; color:#34495e">Seeds sprout into seedlings.</div>
+              </div>
+            </div>
+            <div class="stage" id="stage2">
+              <div class="dot">🌿</div>
+              <div>
+                <div style="font-weight:600">Vegetative</div>
+                <div style="font-size:13px; color:var(--muted)">⏳ 30 days from planting</div>
+                <div style="font-size:13px; color:#34495e">Leaves and stems develop.</div>
+              </div>
+            </div>
+          </div>
+          <script>
+            (function animateTimeline(){
+              let i = 1;
+              function showNext(){ const s = document.getElementById('stage'+i); if(!s) return; setTimeout(()=>{ s.classList.add('active'); i++; showNext(); }, 500);}
+              showNext();
+            })();
+          </script>
+        </section>
+      </div>
+
+      <!-- Right widgets -->
+      <aside>
+        <div class="widgets">
+          <div class="card smallCard">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div><strong>Quick Tools</strong><div style="font-size:12px; color:var(--muted)">Use these right away</div></div>
+              <div style="font-size:20px; color:var(--green-700)"><i class="fa-solid fa-wrench"></i></div>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:8px; flex-wrap:wrap;">
+              <button class="btn btn-outline-success btn-sm" onclick="showTab('disease')">Detect Disease</button>
+              <button class="btn btn-outline-success btn-sm" onclick="showTab('timeline')">Show Timeline</button>
+              <button class="btn btn-outline-success btn-sm" onclick="showTab('chat')">Open Chat</button>
+            </div>
+          </div>
+
+          <div class="card smallCard">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div><strong>Yield Forecast</strong><div style="font-size:12px; color:var(--muted)">Projected yield (kg)</div></div>
+              <div style="font-size:20px; color:var(--green-700)"><i class="fa-solid fa-chart-area"></i></div>
+            </div>
+            <div style="margin-top:10px;">
+              <canvas id="harvestChart" style="height:180px;"></canvas>
+            </div>
+          </div>
+
+          <div class="card smallCard">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <div><strong>Latest Tip</strong><div style="font-size:12px; color:var(--muted)">Farming advice</div></div>
+              <div style="font-size:20px; color:var(--green-700)"><i class="fa-solid fa-leaf"></i></div>
+            </div>
+            <div style="margin-top:8px; font-size:14px; color:#234;">Water early morning for better absorption. Mulch to retain soil moisture and reduce weeds.</div>
+          </div>
+
+          <div class="card smallCard" style="text-align:center;">
+            <img class="preview-img" id="previewImg" src="" alt="preview" style="display:none;">
+            <div id="previewText" style="font-size:13px; color:var(--muted)">Upload an image in Disease Detection to preview here.</div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <div class="footer">© 2025 Farmer Assistant • Built with care for farmers</div>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  // NAVIGATION
+  const navItems = document.querySelectorAll('.nav-item');
+  function showTab(name){
+    document.querySelectorAll('#panel-chat, #panel-disease, #panel-timeline').forEach(p=>p.style.display='none');
+    if(name==='chat') document.getElementById('panel-chat').style.display='';
+    if(name==='disease') document.getElementById('panel-disease').style.display='';
+    if(name==='timeline') document.getElementById('panel-timeline').style.display='';
+    navItems.forEach(n=>n.classList.toggle('active', n.dataset.target===name));
+  }
+  navItems.forEach(n=>n.addEventListener('click',()=>showTab(n.dataset.target)));
+  showTab('chat');
+
+  // SMALL CHART
+  const ctxSmall = document.getElementById('harvestChart');
+  let forecastChart = null;
+  function drawSmallChart(labels=['Jan','Feb','Mar','Apr','May'], data=[10,15,8,20,18]){
+    if(forecastChart) forecastChart.destroy();
+    forecastChart = new Chart(ctxSmall,{
+      type:'line',
+      data:{ labels, datasets:[{ label:'Yield (kg)', data, fill:true, tension:0.3, borderColor:'#2e7d32', backgroundColor:'rgba(46,125,50,0.12)'}] },
+      options:{ responsive:true, maintainAspectRatio:false, plugins:{legend:{display:false}} }
+    });
+  }
+  drawSmallChart();
+
+  // CHAT
+  async function sendMessage(chartMode){
+    const input = document.getElementById('userInput'); const msg = input.value.trim();
+    if(!msg) return;
+    const chatBox = document.getElementById('chatBox');
+    const userMsg = document.createElement('div'); userMsg.className='msg user'; userMsg.textContent=msg;
+    chatBox.appendChild(userMsg); chatBox.scrollTop=chatBox.scrollHeight; input.value='';
+
+    try{
+      const res = await fetch('/chat',{
+        method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({message:msg})
+      });
+      const data = await res.json();
+      const assistantMsg = document.createElement('div'); assistantMsg.className='msg assistant';
+      assistantMsg.innerHTML=`${data.title?'<b>'+data.title+'</b><br>':''}${data.reply||'Sorry, no reply'}`;
+      chatBox.appendChild(assistantMsg); chatBox.scrollTop=chatBox.scrollHeight;
+    }catch(err){ console.error(err); }
+  }
+
+  // DISEASE UPLOAD PREVIEW
+  const uploadForm = document.getElementById('uploadForm');
+  const fileInput = document.getElementById('fileInput');
+  const previewImg = document.getElementById('previewImg');
+  const previewText = document.getElementById('previewText');
+  const diseaseResult = document.getElementById('diseaseResult');
+
+  fileInput.addEventListener('change',()=>{
+    const file = fileInput.files[0]; if(!file) return;
+    const reader = new FileReader();
+    reader.onload = e=>{ previewImg.src=e.target.result; previewImg.style.display='block'; previewText.style.display='none'; }
+    reader.readAsDataURL(file);
+  });
+
+  uploadForm.addEventListener('submit', async e=>{
+    e.preventDefault();
+    const formData = new FormData(uploadForm);
+    diseaseResult.innerHTML='Predicting...';
+    const res = await fetch('/predict', { method:'POST', body: formData });
+    const data = await res.json();
+    diseaseResult.innerHTML=`<b>Disease:</b> ${data.disease}<br><b>Confidence:</b> ${data.confidence}%`;
+  });
+
+  // FULLSCREEN
+  document.getElementById('fullscreenBtn').addEventListener('click',()=>{ if(!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); });
+
+  // VOICE RECORDING
+  const recordBtn = document.getElementById('recordBtn');
+  let recognition = null;
+
+  if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    recognition = new SpeechRecognition();
+    recognition.lang = 'ml-IN';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      recordBtn.innerHTML = '<i class="fa-solid fa-microphone-lines"></i> Listening...';
+      recordBtn.classList.add('btn-danger');
+      recordBtn.classList.remove('btn-warning');
+    };
+
+    recognition.onresult = (event) => {
+      const transcript = event.results[0][0].transcript;
+      document.getElementById('userInput').value = transcript;
+      sendMessage(false);
+    };
+
+    recognition.onerror = (event) => {
+      console.error(event.error);
+      alert('Voice recognition error: ' + event.error);
+    };
+
+    recognition.onend = () => {
+      recordBtn.innerHTML = '<i class="fa-solid fa-microphone"></i>';
+      recordBtn.classList.remove('btn-danger');
+      recordBtn.classList.add('btn-warning');
+    };
+
+    recordBtn.addEventListener('click', () => {
+      recognition.start();
+    });
+  } else {
+    recordBtn.disabled = true;
+    recordBtn.title = "Your browser does not support Speech Recognition";
+  }
+   async function sendMessage(chartMode){
+    const input = document.getElementById('userInput'); 
+    const msg = input.value.trim();
+    if(!msg) return;
+    const chatBox = document.getElementById('chatBox');
+    const userMsg = document.createElement('div'); 
+    userMsg.className='msg user'; 
+    userMsg.textContent=msg;
+    chatBox.appendChild(userMsg); 
+    chatBox.scrollTop=chatBox.scrollHeight; 
+    input.value='';
+
+    try{
+      const res = await fetch('/chat',{
+        method:'POST', 
+        headers:{'Content-Type':'application/json'}, 
+        body: JSON.stringify({message:msg})
+      });
+      const data = await res.json();
+      const assistantMsg = document.createElement('div'); 
+      assistantMsg.className='msg assistant';
+      assistantMsg.innerHTML=`${data.title?'<b>'+data.title+'</b><br>':''}${data.reply||'Sorry, no reply'}`;
+      chatBox.appendChild(assistantMsg); 
+      chatBox.scrollTop=chatBox.scrollHeight;
+
+      // PLAY TTS
+      if(data.tts_url){
+        const audio = new Audio(data.tts_url);
+        audio.play();
+      }
+    }catch(err){ console.error(err); }
+  }
+
+  // DISEASE UPLOAD
+  uploadForm.addEventListener('submit', async e=>{
+    e.preventDefault();
+    const formData = new FormData(uploadForm);
+    diseaseResult.innerHTML='Predicting...';
+    const res = await fetch('/predict', { method:'POST', body: formData });
+    const data = await res.json();
+    diseaseResult.innerHTML=`<b>Disease:</b> ${data.prediction}<br><b>Confidence:</b> ${data.confidence}%`;
+
+    // PLAY TTS
+    if(data.tts_url){
+      const audio = new Audio(data.tts_url);
+      audio.play();
+    }
+  });
+</script>
+</body>
+</html>

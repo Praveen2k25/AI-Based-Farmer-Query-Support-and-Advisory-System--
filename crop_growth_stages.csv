@@ -1,0 +1,16 @@
+crop,stage,day_from_planting,description
+rice,Seed Germination,10,Seeds sprout
+rice,Leaf Development,25,Leaves appear
+rice,Tillering,40,More shoots grow
+rice,Flowering,70,Flowering starts
+rice,Harvest,110,Ready for harvest
+banana,Seed Germination,12,Sprout emerges
+banana,Leaf Development,25,Broad leaves appear
+banana,Vegetative Growth,60,Strong stem growth
+banana,Flowering,150,Banana flower emerges
+banana,Harvest,300,Bunch ready to harvest
+coconut,Seed Germination,20,Seed sprouts
+coconut,Leaf Development,60,First leaves develop
+coconut,Vegetative Growth,180,Strong trunk and leaves grow
+coconut,Flowering,1200,Flowers appear
+coconut,Harvest,1800,Nuts ready
